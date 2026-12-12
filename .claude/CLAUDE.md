@@ -11,7 +11,9 @@ different identity providers, one independent app per provider.
 - Follow the fastmcp docs for each integration (https://gofastmcp.com/integrations/<provider>).
   Prefer fastmcp's built-in provider when one exists (e.g. `AzureProvider`); otherwise
   configure `OAuthProxy` with a custom `TokenVerifier`.
-- Inside tools, `get_access_token()` describes the *upstream* IdP token (the proxy swaps its
-  own JWT for it), so tools can call the IdP's APIs directly.
+- In tools, inject the token with `token: AccessToken = CurrentAccessToken()`
+  (`fastmcp.dependencies`; hidden from the tool schema, raises if unauthenticated) rather than
+  calling `get_access_token()`. It describes the *upstream* IdP token (the proxy swaps its own
+  JWT for it), so tools can call the IdP's APIs with `token.token` directly.
 - fastmcp moves fast: check the installed source under `.venv/.../fastmcp/server/auth/`
   rather than relying on memory.

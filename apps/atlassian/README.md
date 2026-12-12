@@ -114,7 +114,7 @@ npx @modelcontextprotocol/inspector --cli --transport http \
   stores logins per server URL, and every app in this repo uses
   `http://localhost:8000/mcp`, so it reused another app's login. Add `--relogin` once to
   drop the stored login for that URL.
-- **`jira_search` returns 400 Bad Request**: the JQL has no condition (e.g. only
+- **`jira_search` fails with "Jira returned HTTP 400"**: the error includes Jira's reason. The usual one is JQL with no condition (e.g. only
   `ORDER BY`). Add one, like `updated >= -30d`.
 - **Callback URL mismatch at Atlassian**: the 3LO callback must be exactly
   `http://localhost:8000/auth/callback`.

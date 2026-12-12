@@ -16,8 +16,9 @@ App registration checklist (Azure portal -> App registrations):
 """
 
 from fastmcp import FastMCP
+from fastmcp.dependencies import CurrentAccessToken
+from fastmcp.server.auth import AccessToken
 from fastmcp.server.auth.providers.azure import AzureProvider
-from fastmcp.server.dependencies import get_access_token
 
 from mcp_oauth_azure.config import Settings
 
@@ -36,11 +37,8 @@ mcp = FastMCP(name="mcp-oauth-azure", auth=auth)
 
 
 @mcp.tool
-def whoami() -> dict:
+def whoami(token: AccessToken = CurrentAccessToken()) -> dict:
     """Show the authenticated Entra user, from the validated access token."""
-    token = get_access_token()
-    if token is None:
-        return {"authenticated": False}
     return {
         "azure_id": token.claims.get("oid"),
         "username": token.claims.get("preferred_username"),

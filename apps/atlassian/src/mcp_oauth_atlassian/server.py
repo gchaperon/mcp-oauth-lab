@@ -18,6 +18,7 @@ Atlassian specifics (https://developer.atlassian.com/cloud/jira/platform/oauth-2
 import httpx2
 from fastmcp import FastMCP
 from fastmcp.dependencies import CurrentAccessToken
+from fastmcp.exceptions import ToolError
 from fastmcp.server.auth import AccessToken, OAuthProxy, TokenVerificationError, TokenVerifier
 from fastmcp.utilities.logging import get_logger
 
@@ -133,5 +134,7 @@ async def jira_search(
             params={"jql": jql, "maxResults": max_results, "fields": "summary,status,assignee,updated"},
             headers={"Authorization": f"Bearer {token.token}", "Accept": "application/json"},
         )
-        resp.raise_for_status()
+        if resp.is_error:
+            # Pass Jira's reason (e.g. invalid JQL) on to the client.
+            raise ToolError(f"Jira returned HTTP {resp.status_code}: {resp.text[:1000]}")
         return resp.json()
