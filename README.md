@@ -1,72 +1,36 @@
 # mcp-oauth-lab
 
 Playground for putting different identity providers in front of an MCP server using
-[fastmcp](https://gofastmcp.com)'s **OAuth proxy** pattern.
+[fastmcp](https://gofastmcp.com)'s **OAuth proxy** pattern. Each provider is its own
+app under `apps/`, so each integration can be explored on its own.
 
 ## Why a proxy?
 
-MCP clients expect an OAuth server with Dynamic Client Registration (DCR). Most IdPs
-(Entra ID, Atlassian, GitHub, Google…) don't offer DCR; you register one app by hand and
-get a fixed client id/secret. `OAuthProxy` bridges the two:
+MCP clients expect an OAuth server that supports Dynamic Client Registration (DCR).
+Most identity providers (Entra ID, Atlassian, GitHub, Google…) don't: you register one
+app by hand and get a fixed client id and secret. `OAuthProxy` bridges the two:
 
 ```
-MCP client ──DCR / authorize / token──▶ OAuthProxy (this server) ──real OAuth──▶ IdP
-           ◀── proxy-issued JWT ───────                          ◀─ upstream tokens ─
+MCP client ──DCR / authorize / token──▶ OAuthProxy (the app) ──real OAuth──▶ IdP
+           ◀── proxy-issued JWT ───────                      ◀─ upstream tokens ─
 ```
 
-- Clients register with the proxy dynamically; the proxy uses your single registered app upstream.
-- The proxy stores the upstream tokens (encrypted) and gives the client its own JWT.
-- On each request, it swaps that JWT back for the upstream token and checks it with a
-  `TokenVerifier`. In tools, `get_access_token().token` is the upstream token, so tools can
-  call the IdP's APIs as the user.
+The proxy stores the upstream tokens (encrypted) and gives the client its own JWT. On
+each request it swaps that JWT back for the upstream token and validates it, so in tools
+`get_access_token()` describes the upstream token.
 
-## Providers
+## Apps
 
-| name        | how                                                | provider tools                         |
-|-------------|----------------------------------------------------|----------------------------------------|
-| `azure`     | fastmcp built-in `AzureProvider` + OBO for Graph   | `graph_me`                             |
-| `atlassian` | custom `OAuthProxy` + `/me`-based `TokenVerifier`  | `jira_sites`, `jira_search`, `jira_issue` |
+| app                           | provider          | how                                          |
+|-------------------------------|-------------------|----------------------------------------------|
+| [`apps/azure`](apps/azure)    | Microsoft Entra ID | fastmcp's built-in `AzureProvider` |
 
-Every provider also gets `whoami`, which dumps the verified identity.
-Setup notes for each IdP app registration are in the module docstrings:
-[`azure.py`](src/mcp_oauth_lab/providers/azure.py), [`atlassian.py`](src/mcp_oauth_lab/providers/atlassian.py).
-
-### Adding a provider
-
-1. Create `src/mcp_oauth_lab/providers/<name>.py` with a class that has `name`,
-   `build_auth(server_settings) -> AuthProvider` and `register_tools(mcp)` (see `providers/base.py`).
-2. Register it in `PROVIDERS` in `providers/__init__.py`.
-3. Use a fastmcp built-in if there is one (`fastmcp.server.auth.providers.*`); otherwise
-   configure `OAuthProxy` with the upstream endpoints and a `TokenVerifier`
-   (`JWTVerifier` when the IdP publishes a JWKS, a custom API-call verifier when its tokens are opaque).
-   For OIDC providers, `fastmcp.server.auth.oidc_proxy.OIDCProxy` can discover the endpoints for you.
-
-## Running
+The repo is a [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/):
+one lockfile and venv, one package per app. To add an app, create `apps/<name>/` with its
+own `pyproject.toml` and run `uv sync --all-packages`.
 
 ```sh
-cp .env.example .env   # fill in the provider you want
-uv sync
-uv run mcp-oauth-lab --provider azure      # or atlassian
-```
-
-The MCP endpoint is `http://localhost:8000/mcp`. Register `http://localhost:8000/auth/callback`
-as the redirect URI in the IdP app.
-
-Try it from a client, e.g. Claude Code:
-
-```sh
-claude mcp add --transport http oauth-lab http://localhost:8000/mcp
-```
-
-or with the fastmcp client:
-
-```python
-import asyncio
-from fastmcp import Client
-
-async def main():
-    async with Client("http://localhost:8000/mcp", auth="oauth") as c:
-        print(await c.call_tool("whoami"))
-
-asyncio.run(main())
+uv sync --all-packages
+cd apps/azure && cp .env.example .env   # fill it in
+uv run mcp-oauth-azure
 ```

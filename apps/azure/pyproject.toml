@@ -1,0 +1,20 @@
+[project]
+name = "mcp-oauth-azure"
+version = "0.1.0"
+description = "MCP server behind Microsoft Entra ID, using fastmcp's AzureProvider (OAuth proxy)"
+readme = "README.md"
+authors = [
+    { name = "Gabriel Chaperon", email = "gabrielchaperonb@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "fastmcp>=4.2.9",
+    "pydantic-settings>=2.16.4",
+]
+
+[project.scripts]
+mcp-oauth-azure = "mcp_oauth_azure:main"
+
+[build-system]
+requires = ["uv_build>=0.12.10,<0.13.0"]
+build-backend = "uv_build"
