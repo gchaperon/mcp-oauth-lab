@@ -1,0 +1,21 @@
+[project]
+name = "mcp-oauth-lab"
+version = "0.1.0"
+description = "Exploring fastmcp OAuth proxy with different identity providers (Entra ID, Atlassian, ...)"
+readme = "README.md"
+authors = [
+    { name = "Gabriel Chaperon", email = "gabrielchaperonb@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "fastmcp[azure]>=4.2.9",
+    "httpx>=0.29.0",
+    "pydantic-settings>=2.16.4",
+]
+
+[project.scripts]
+mcp-oauth-lab = "mcp_oauth_lab:main"
+
+[build-system]
+requires = ["uv_build>=0.12.10,<0.13.0"]
+build-backend = "uv_build"
