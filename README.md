@@ -24,6 +24,7 @@ each request it swaps that JWT back for the upstream token and validates it, so 
 | app                           | provider          | how                                          |
 |-------------------------------|-------------------|----------------------------------------------|
 | [`apps/azure`](apps/azure)    | Microsoft Entra ID | fastmcp's built-in `AzureProvider` |
+| [`apps/atlassian`](apps/atlassian) | Atlassian (Jira Cloud) | generic `OAuthProxy` + `/me`-based `TokenVerifier` |
 
 The repo is a [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/):
 one lockfile and venv, one package per app. To add an app, create `apps/<name>/` with its
@@ -32,5 +33,7 @@ own `pyproject.toml` and run `uv sync --all-packages`.
 ```sh
 uv sync --all-packages
 cd apps/azure && cp .env.example .env   # fill it in
-uv run mcp-oauth-azure
+uv run mcp-oauth-azure                  # or: cd apps/atlassian && uv run mcp-oauth-atlassian
 ```
+
+Every app listens on `http://localhost:8000/mcp`, so run one at a time.
